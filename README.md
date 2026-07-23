@@ -14,7 +14,9 @@ Low-discrepancy sequences (Sobol, Halton) are deterministic point sets construct
 - `qmc/integrands.py` — test integrands with known closed-form answers: a simple sum-of-squares sanity check, and the Genz Gaussian, a standard benchmark integrand from the QMC literature (Genz, 1984)
 - `scripts/run_convergence.py` — sweeps N from 2^6 to 2^16, averages error over 25 independent randomizations per point, plots error vs. N on a log-log scale against O(N^-1/2) and O(N^-1) reference slopes
 - `scripts/run_scatter.py` — N=256 points in 2D, MC vs. Sobol vs. Halton side by side
-- `tests/` — checks the closed-form integrals against high-sample Monte Carlo estimates, and sanity-checks the samplers (shape, range, reproducibility, Sobol's power-of-2 requirement)
+- `scripts/run_dimension_scaling.py` — same benchmark repeated at dimensions 1 through 32, showing where QMC's advantage breaks down
+- `scripts/run_koksma_hlawka.py` — pools (discrepancy, error) pairs across all three methods and several N, testing the mechanism directly rather than just the outcome
+- `tests/` — checks the closed-form integrals against high-sample Monte Carlo estimates, sanity-checks the samplers (shape, range, reproducibility, Sobol's power-of-2 requirement), and regression-checks the substantive claims behind each results plot (lower discrepancy, faster convergence, dimension breakdown, discrepancy-predicts-error)
 
 ## Results
 
@@ -26,11 +28,21 @@ Low-discrepancy sequences (Sobol, Halton) are deterministic point sets construct
 
 ![Scatter comparison](results/scatter_comparison.png)
 
+**Dimension scaling:** QMC's advantage isn't free — it comes from being able to fill space evenly, and that gets harder as dimension grows relative to the sample budget. Holding N fixed at 2^14 and sweeping dimension from 1 to 32 (Genz Gaussian, difficulty held constant across d via sum(a_i^2)=const, shift parameters randomized per Genz's own convention to avoid symmetry artifacts), Sobol and Halton's edge over MC collapses from >100,000x at d=1 to roughly parity by d=32.
+
+![Dimension scaling](results/dimension_scaling.png)
+
+**Koksma–Hlawka in practice:** the inequality says error is bounded by discrepancy (times a constant depending only on the integrand). Testing that directly — fixing one integrand, then pooling (discrepancy, error) pairs from MC, Sobol, and Halton at N from 32 to 2048 — shows all three methods falling on the *same* log-log trend (slope ≈ 1.1, r ≈ 0.78). Discrepancy, not the algorithm label, is what's actually predicting the error; QMC just happens to produce point sets with low discrepancy.
+
+![Koksma-Hlawka](results/koksma_hlawka.png)
+
 ## Running it
 
 ```
 pip install -r requirements.txt
 python3 scripts/run_convergence.py
 python3 scripts/run_scatter.py
+python3 scripts/run_dimension_scaling.py
+python3 scripts/run_koksma_hlawka.py
 python3 -m pytest
 ```
